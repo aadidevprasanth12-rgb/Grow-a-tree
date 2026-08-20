@@ -1,0 +1,28 @@
+# Render Blueprint — deploy Grow a Tree with "New +" → "Blueprint" in the
+# Render dashboard (or push this repo to GitHub and connect it to Render).
+#
+#   Services
+#     - Grow a Tree (web service, Python)
+#
+# The game needs no build step: server.py is the standard library only.
+# A persistent disk is mounted at /data so cloud saves (growatree.db) survive
+# redeploys — without it, the SQLite file is wiped on every deploy.
+services:
+  - type: web
+    name: grow-a-tree
+    runtime: python
+    pythonVersion: 3.11.11
+    plan: free
+    autoDeploy: true
+    buildCommand: ""
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/growatree.db
+      - key: HOST
+        value: 0.0.0.0
+    disk:
+      name: growatree-data
+      mountPath: /data
+      sizeGB: 1

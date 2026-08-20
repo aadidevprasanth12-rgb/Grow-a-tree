@@ -1,0 +1,17 @@
+{
+  "name": "Grow a Tree",
+  "short_name": "Grow a Tree",
+  "description": "Plant a seed and grow it into a world tree — water it, earn Tree Cash, survive disasters, unlock planets and grow alien trees.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e2a18",
+  "theme_color": "#0e2a18",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

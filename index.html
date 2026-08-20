@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0e2a18" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Grow a Tree" />
+<meta name="description" content="Plant a seed and grow it into a world tree — unlock planets, alien trees, animals and more." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+<title>Grow a Tree</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!-- Branded loading splash (hidden once boot finishes) -->
+<div id="splash">
+  <div class="splash-tree">🌳</div>
+  <h1>Grow a Tree</h1>
+  <div class="splash-bar"><div></div></div>
+  <p>Planting your forest…</p>
+</div>
+
+<canvas id="game"></canvas>
+
+<!-- Ambient lighting overlay (drawn via canvas, kept in DOM for depth) -->
+<div id="vignette"></div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="hud-tl">
+    <div class="chip" id="levelChip">
+      <span class="chip-icon">🌱</span>
+      <span class="chip-label">Level</span>
+      <span class="chip-value" id="levelValue">1</span>
+    </div>
+    <div class="chip" id="heightChip">
+      <span class="chip-icon">📏</span>
+      <span class="chip-label">Height</span>
+      <span class="chip-value" id="heightValue">0.0m</span>
+    </div>
+    <div class="chip" id="stageChip">
+      <span class="chip-label" id="stageName">Seedling</span>
+    </div>
+  </div>
+
+  <div id="hud-tr">
+    <div class="chip" id="cashChip">
+      <span class="chip-icon">💰</span>
+      <span class="chip-value" id="cashValue">$0.00</span>
+    </div>
+    <div class="chip" id="incomeChip">
+      <span class="chip-icon">📈</span>
+      <span class="chip-value" id="incomeValue">+$0.00/min</span>
+    </div>
+  </div>
+
+  <!-- Growth XP / level progress -->
+  <div id="xpBarWrap">
+    <div id="xpBar"><span id="xpFill"></span></div>
+    <div id="xpText">Level 1 · 0 XP</div>
+  </div>
+
+  <!-- Altitude / scroll indicator -->
+  <div id="altitudeWrap">
+    <div id="altitudeTrack"><div id="altitudeFill"></div></div>
+    <div id="altitudeLabels"><span id="altLow">0m</span><span id="altHigh">0m</span></div>
+  </div>
+
+  <div id="scrollHint">Scroll to explore ↑</div>
+  <button id="topBtn" title="Back to treetop">⇧</button>
+
+  <!-- Disaster warning / active banner -->
+  <div id="disasterBanner" class="hidden">
+    <span id="disasterIcon">⚠️</span>
+    <span id="disasterTitle"></span>
+    <span id="disasterTimer"></span>
+  </div>
+
+  <!-- Active buffs -->
+  <div id="buffs"></div>
+</div>
+
+<!-- ============ Bottom nav ============ -->
+<nav id="bottomNav" class="hidden">
+  <button class="nav-btn" data-panel="water" id="navWater" style="--accent:#4dd0ff">
+    <span class="nav-ico">💧</span><span class="nav-txt">Water</span>
+  </button>
+  <button class="nav-btn" data-panel="shop">
+    <span class="nav-ico">🛒</span><span class="nav-txt">Shop</span>
+  </button>
+  <button class="nav-btn" data-panel="upgrades">
+    <span class="nav-ico">⬆️</span><span class="nav-txt">Upgrades</span>
+  </button>
+  <button class="nav-btn" data-panel="inventory">
+    <span class="nav-ico">🎒</span><span class="nav-txt">Inventory</span>
+  </button>
+  <button class="nav-btn" data-panel="tree">
+    <span class="nav-ico">🌳</span><span class="nav-txt">Tree</span>
+  </button>
+  <button class="nav-btn" data-panel="animals">
+    <span class="nav-ico">🐦</span><span class="nav-txt">Animals</span>
+  </button>
+  <button class="nav-btn" data-panel="planets">
+    <span class="nav-ico">🪐</span><span class="nav-txt">Planets</span>
+  </button>
+  <button class="nav-btn" data-panel="quests">
+    <span class="nav-ico">📋</span><span class="nav-txt">Quests</span>
+  </button>
+  <button class="nav-btn" data-panel="saves">
+    <span class="nav-ico">💾</span><span class="nav-txt">Saves</span>
+  </button>
+  <button class="nav-btn" data-panel="settings">
+    <span class="nav-ico">⚙️</span><span class="nav-txt">Settings</span>
+  </button>
+</nav>
+
+<!-- ============ Panels ============ -->
+<div id="panelBackdrop"></div>
+<div id="panels">
+  <section class="panel" data-panel="shop">
+    <header class="panel-head"><h2>🛒 Shop</h2><button class="close-panel">✕</button></header>
+    <div class="panel-tabs" data-tabs="shop"></div>
+    <div class="panel-body" id="shopBody"></div>
+  </section>
+
+  <section class="panel" data-panel="upgrades">
+    <header class="panel-head"><h2>⬆️ Upgrades</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="upgradesBody"></div>
+  </section>
+
+  <section class="panel" data-panel="inventory">
+    <header class="panel-head"><h2>🎒 Inventory</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="inventoryBody"></div>
+  </section>
+
+  <section class="panel" data-panel="tree">
+    <header class="panel-head"><h2>🌳 My Tree</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="treeBody"></div>
+  </section>
+
+  <section class="panel" data-panel="animals">
+    <header class="panel-head"><h2>🐦 Animals</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="animalsBody"></div>
+  </section>
+
+  <section class="panel" data-panel="quests">
+    <header class="panel-head"><h2>📋 Daily Quests</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="questsBody"></div>
+  </section>
+
+  <section class="panel" data-panel="planets">
+    <header class="panel-head"><h2>🪐 Planets</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="planetsBody"></div>
+  </section>
+
+  <section class="panel" data-panel="saves">
+    <header class="panel-head"><h2>💾 My Trees</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="savesBody"></div>
+  </section>
+
+  <section class="panel" data-panel="settings">
+    <header class="panel-head"><h2>⚙️ Settings</h2><button class="close-panel">✕</button></header>
+    <div class="panel-body" id="settingsBody"></div>
+  </section>
+</div>
+
+<!-- ============ Auth screen ============ -->
+<div id="authScreen">
+  <div id="authCard">
+    <div id="authLogo">
+      <div class="logo-tree">🌳</div>
+      <h1>Grow a Tree</h1>
+      <p class="tagline">Plant it. Water it. Grow it to the sky.</p>
+    </div>
+    <div id="authForms">
+      <form id="loginForm" class="auth-form">
+        <h2>Welcome back 🌱</h2>
+        <div class="field"><span class="field-ico">👤</span><input id="loginUser" type="text" placeholder="Username" autocomplete="username" maxlength="20" /></div>
+        <div class="field"><span class="field-ico">🔒</span><input id="loginPass" type="password" placeholder="Password" autocomplete="current-password" /></div>
+        <button type="submit" class="btn primary big">Sign In</button>
+        <button type="button" class="btn ghost" id="toRegister">New here? Create an account</button>
+      </form>
+      <form id="registerForm" class="auth-form hidden">
+        <h2>Create account 🌿</h2>
+        <div class="field"><span class="field-ico">👤</span><input id="regUser" type="text" placeholder="Username (3-20 letters/numbers)" autocomplete="username" maxlength="20" /></div>
+        <div class="field"><span class="field-ico">🔒</span><input id="regPass" type="password" placeholder="Password (6+ characters)" autocomplete="new-password" /></div>
+        <div class="field"><span class="field-ico">🔒</span><input id="regPass2" type="password" placeholder="Confirm password" autocomplete="new-password" /></div>
+        <button type="submit" class="btn primary big">Create Account</button>
+        <button type="button" class="btn ghost" id="toLogin">Already have an account? Sign in</button>
+      </form>
+    </div>
+    <div id="authError"></div>
+    <button type="button" id="playGuest" class="btn primary big" style="margin-top:14px">▶ Play as Guest</button>
+    <p class="auth-note">Accounts save your tree to the cloud so you can pick up on any device.</p>
+    <div id="authFeatures">
+      <span>🌱 7 species</span><span>🪐 7 worlds</span><span>🐟 14 animals</span><span>💾 Cloud saves</span>
+    </div>
+    <p class="auth-version">Grow a Tree · v1.0 · Made with 💚</p>
+  </div>
+</div>
+
+<!-- ============ Species picker (new tree) ============ -->
+<div id="speciesPicker" class="hidden">
+  <div class="modal-card picker-card">
+    <h2>🌱 Choose your tree</h2>
+    <p class="picker-sub">Every species grows, looks and pays differently.
+      The rest can be unlocked later as your tree reaches new heights.</p>
+    <div id="speciesGrid"></div>
+    <p class="picker-note">You can switch species anytime in Shop → Species.</p>
+  </div>
+</div>
+
+<!-- ============ Welcome back (offline) modal ============ -->
+<div id="welcomeModal" class="hidden">
+  <div class="modal-card">
+    <h2>👋 WELCOME BACK!</h2>
+    <p id="welcomeMsg">Your tree kept growing while you were away.</p>
+    <div id="welcomeStats"></div>
+    <button id="welcomeClose" class="btn primary big">Let's grow! 🌱</button>
+  </div>
+</div>
+
+<!-- ============ Toasts ============ -->
+<div id="toasts"></div>
+
+<!-- ============ Floating currency popups layer ============ -->
+<div id="floaters"></div>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/api.js"></script>
+<script src="js/render.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
